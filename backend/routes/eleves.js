@@ -22,7 +22,7 @@ router.post('/', async (req, res) => {
     try {
         const { nom, prenom, date_naissance, sexe, classe_id, parent_id } = req.body;
 
-        // Vérifier les doublons : même nom + prénom + date_naissance + classe
+        // Vérifier les doublons
         const { data: existant } = await supabase
             .from('eleves')
             .select('id')
@@ -78,7 +78,7 @@ router.put('/:id', async (req, res) => {
     }
 });
 
-// Désactiver un élève
+// Désactiver un élève (soft delete)
 router.delete('/:id', async (req, res) => {
     try {
         const { data, error } = await supabase
@@ -90,6 +90,45 @@ router.delete('/:id', async (req, res) => {
 
         if (error) throw error;
         res.json({ success: true, message: 'Élève désactivé', data });
+    } catch (error) {
+        res.status(400).json({ success: false, error: error.message });
+    }
+});
+
+// Supprimer définitivement un élève (hard delete)
+router.delete('/:id/hard', async (req, res) => {
+    try {
+        // Supprimer d'abord les notes de l'élève
+        await supabase
+            .from('notes')
+            .delete()
+            .eq('eleve_id', req.params.id);
+
+        // Puis supprimer l'élève
+        const { error } = await supabase
+            .from('eleves')
+            .delete()
+            .eq('id', req.params.id);
+
+        if (error) throw error;
+        res.json({ success: true, message: 'Élève supprimé définitivement' });
+    } catch (error) {
+        res.status(400).json({ success: false, error: error.message });
+    }
+});
+
+// Réactiver un élève
+router.put('/:id/reactiver', async (req, res) => {
+    try {
+        const { data, error } = await supabase
+            .from('eleves')
+            .update({ statut: 'actif' })
+            .eq('id', req.params.id)
+            .select()
+            .single();
+
+        if (error) throw error;
+        res.json({ success: true, message: 'Élève réactivé', data });
     } catch (error) {
         res.status(400).json({ success: false, error: error.message });
     }

@@ -2,6 +2,9 @@ import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import Login from './pages/Login';
 import AdminDashboard from './pages/admin/Dashboard';
 import Eleves from './pages/admin/Eleves';
+import Classes from './pages/admin/Classes';
+import DashboardProf from './pages/professeur/Dashboard';
+import DashboardParent from './pages/parent/Dashboard';
 
 function App() {
     return (
@@ -10,6 +13,9 @@ function App() {
                 <Route path="/" element={<Login />} />
                 <Route path="/admin/dashboard" element={<AdminDashboard />} />
                 <Route path="/admin/eleves" element={<Eleves />} />
+                <Route path="/admin/classes" element={<Classes />} />
+                <Route path="/professeur/dashboard" element={<DashboardProf />} />
+                <Route path="/parent/dashboard" element={<DashboardParent />} />
             </Routes>
         </Router>
     );

@@ -57,26 +57,46 @@ function Eleves() {
                 await api.delete(`/eleves/${id}`);
                 fetchEleves();
             } catch (err) {
+                alert('Erreur lors de la désactivation');
+            }
+        }
+    };
+
+    const handleHardDelete = async (id) => {
+        if (window.confirm('SUPPRIMER DÉFINITIVEMENT cet élève et toutes ses notes ? Cette action est irréversible !')) {
+            try {
+                await api.delete(`/eleves/${id}/hard`);
+                fetchEleves();
+            } catch (err) {
                 alert('Erreur lors de la suppression');
             }
+        }
+    };
+
+    const handleReactiver = async (id) => {
+        try {
+            await api.put(`/eleves/${id}/reactiver`);
+            fetchEleves();
+        } catch (err) {
+            alert('Erreur lors de la réactivation');
         }
     };
 
     const elevesFiltres = eleves.filter(e => {
         const matchSearch = (e.nom + ' ' + e.prenom + ' ' + e.matricule).toLowerCase().includes(search.toLowerCase());
         const matchClasse = !filtreClasse || e.classe_id === filtreClasse;
-        return matchSearch && matchClasse && e.statut === 'actif';
+        return matchSearch && matchClasse;
     });
 
-    if (loading) return <div style={styles.loading}>⏳ Chargement...</div>;
+    if (loading) return <div style={styles.loading}>Chargement...</div>;
 
     return (
         <div style={styles.container}>
             <div style={styles.header}>
-                <button onClick={() => navigate('/admin/dashboard')} style={styles.backBtn}>← Retour</button>
-                <h1>👨‍🎓 Gestion des Élèves</h1>
+                <button onClick={() => navigate('/admin/dashboard')} style={styles.backBtn}>Retour</button>
+                <h1>Gestion des Élèves</h1>
                 <button onClick={() => setShowForm(!showForm)} style={styles.addBtn}>
-                    {showForm ? '❌ Annuler' : '➕ Ajouter un élève'}
+                    {showForm ? 'Annuler' : 'Ajouter un élève'}
                 </button>
             </div>
 
@@ -95,13 +115,13 @@ function Eleves() {
                             <option value="">Choisir une classe</option>
                             {classes.map(c => <option key={c.id} value={c.id}>{c.nom}</option>)}
                         </select>
-                        <button type="submit" style={styles.submitBtn}>✅ Enregistrer</button>
+                        <button type="submit" style={styles.submitBtn}>Enregistrer</button>
                     </div>
                 </form>
             )}
 
             <div style={styles.filters}>
-                <input placeholder="🔍 Rechercher..." value={search} onChange={e => setSearch(e.target.value)} style={styles.searchInput} />
+                <input placeholder="Rechercher..." value={search} onChange={e => setSearch(e.target.value)} style={styles.searchInput} />
                 <select value={filtreClasse} onChange={e => setFiltreClasse(e.target.value)} style={styles.filterSelect}>
                     <option value="">Toutes les classes</option>
                     {classes.map(c => <option key={c.id} value={c.id}>{c.nom}</option>)}
@@ -118,19 +138,35 @@ function Eleves() {
                         <th>Prénom</th>
                         <th>Sexe</th>
                         <th>Classe</th>
+                        <th>Statut</th>
                         <th>Actions</th>
                     </tr>
                 </thead>
                 <tbody>
                     {elevesFiltres.map(e => (
-                        <tr key={e.id}>
+                        <tr key={e.id} style={{ backgroundColor: e.statut === 'inactif' ? '#ffe6e6' : 'white' }}>
                             <td>{e.matricule}</td>
                             <td style={{ fontWeight: 'bold' }}>{e.nom}</td>
                             <td>{e.prenom}</td>
                             <td>{e.sexe}</td>
                             <td>{e.classes?.nom || '-'}</td>
                             <td>
-                                <button onClick={() => handleDelete(e.id)} style={styles.deleteBtn}>🗑️</button>
+                                <span style={{ 
+                                    color: e.statut === 'actif' ? '#28a745' : '#dc3545',
+                                    fontWeight: 'bold'
+                                }}>
+                                    {e.statut}
+                                </span>
+                            </td>
+                            <td>
+                                {e.statut === 'actif' ? (
+                                    <>
+                                        <button onClick={() => handleDelete(e.id)} style={styles.deleteBtn}>Désactiver</button>
+                                        <button onClick={() => handleHardDelete(e.id)} style={styles.hardDeleteBtn}>Supprimer</button>
+                                    </>
+                                ) : (
+                                    <button onClick={() => handleReactiver(e.id)} style={styles.reactivateBtn}>Réactiver</button>
+                                )}
                             </td>
                         </tr>
                     ))}
@@ -155,7 +191,9 @@ const styles = {
     filterSelect: { padding: 10, border: '1px solid #ddd', borderRadius: 5, fontSize: 14 },
     count: { color: '#666', marginBottom: 10 },
     table: { width: '100%', borderCollapse: 'collapse', backgroundColor: 'white', borderRadius: 10, overflow: 'hidden', boxShadow: '0 2px 10px rgba(0,0,0,0.1)' },
-    deleteBtn: { backgroundColor: '#dc3545', color: 'white', border: 'none', padding: '5px 10px', borderRadius: 5, cursor: 'pointer' }
+    deleteBtn: { backgroundColor: '#ffc107', color: '#000', border: 'none', padding: '5px 10px', borderRadius: 5, cursor: 'pointer', fontSize: 12, fontWeight: 'bold' },
+    hardDeleteBtn: { backgroundColor: '#dc3545', color: 'white', border: 'none', padding: '5px 10px', borderRadius: 5, cursor: 'pointer', fontSize: 12, marginLeft: 5, fontWeight: 'bold' },
+    reactivateBtn: { backgroundColor: '#28a745', color: 'white', border: 'none', padding: '5px 10px', borderRadius: 5, cursor: 'pointer', fontSize: 12, fontWeight: 'bold' }
 };
 
 export default Eleves;
