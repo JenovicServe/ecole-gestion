@@ -21,6 +21,7 @@ app.use('/api/matieres', require('./routes/matieres'));
 app.use('/api/stats', require('./routes/stats'));
 app.use('/api/parents', require('./routes/parents'));
 app.use('/api/professeurs', require('./routes/professeurs'));
+app.use('/api/admin', require('./routes/admin'));
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {

@@ -28,6 +28,11 @@ router.get('/', async (req, res) => {
             .select('*', { count: 'exact', head: true })
             .eq('role', 'parent');
 
+        // Nombre d'assignations
+        const { count: nbAssignations } = await supabase
+            .from('professeur_matieres')
+            .select('*', { count: 'exact', head: true });
+
         // Élèves par classe
         const { data: elevesParClasse } = await supabase
             .from('eleves')
@@ -52,6 +57,17 @@ router.get('/', async (req, res) => {
             moyenneGenerale = (somme / notes.length).toFixed(2);
         }
 
+        // Top professeurs (plus de cours)
+        const { data: topProfs } = await supabase
+            .from('professeur_matieres')
+            .select('professeur_id, profiles(nom_complet)');
+
+        const profsCount = {};
+        topProfs?.forEach(a => {
+            const nom = a.profiles?.nom_complet || 'Inconnu';
+            profsCount[nom] = (profsCount[nom] || 0) + 1;
+        });
+
         res.json({
             success: true,
             data: {
@@ -59,9 +75,11 @@ router.get('/', async (req, res) => {
                 nbClasses,
                 nbProfs,
                 nbParents,
+                nbAssignations,
                 elevesParClasse: classesMap,
                 moyenneGenerale: parseFloat(moyenneGenerale),
-                totalNotes: notes.length
+                totalNotes: notes.length,
+                topProfs: profsCount
             }
         });
 
@@ -90,6 +108,29 @@ router.get('/eleves-sans-notes', async (req, res) => {
             data: {
                 total: elevesSansNotes.length,
                 eleves: elevesSansNotes
+            }
+        });
+    } catch (error) {
+        res.status(500).json({ success: false, error: error.message });
+    }
+});
+
+// Élèves sans parent
+router.get('/eleves-sans-parent', async (req, res) => {
+    try {
+        const { data, error } = await supabase
+            .from('eleves')
+            .select('id, nom, prenom, classes(nom)')
+            .eq('statut', 'actif')
+            .is('parent_id', null);
+
+        if (error) throw error;
+
+        res.json({
+            success: true,
+            data: {
+                total: data.length,
+                eleves: data
             }
         });
     } catch (error) {
