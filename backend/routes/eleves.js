@@ -22,6 +22,23 @@ router.post('/', async (req, res) => {
     try {
         const { nom, prenom, date_naissance, sexe, classe_id, parent_id } = req.body;
 
+        // Vérifier les doublons : même nom + prénom + date_naissance + classe
+        const { data: existant } = await supabase
+            .from('eleves')
+            .select('id')
+            .eq('nom', nom)
+            .eq('prenom', prenom)
+            .eq('classe_id', classe_id)
+            .eq('statut', 'actif')
+            .maybeSingle();
+
+        if (existant) {
+            return res.status(400).json({ 
+                success: false, 
+                error: 'Un élève avec le même nom et prénom existe déjà dans cette classe.' 
+            });
+        }
+
         const eleveData = {
             nom,
             prenom,
