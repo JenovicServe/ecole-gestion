@@ -1,0 +1,114 @@
+const express = require('express');
+const router = express.Router();
+const supabase = require('../config/supabase');
+
+// Lister tous les élèves
+router.get('/', async (req, res) => {
+    try {
+        const { data, error } = await supabase
+            .from('eleves')
+            .select('*, classes(nom, niveau)')
+            .order('nom');
+
+        if (error) throw error;
+        res.json({ success: true, data });
+    } catch (error) {
+        res.status(500).json({ success: false, error: error.message });
+    }
+});
+
+// Ajouter un élève
+router.post('/', async (req, res) => {
+    try {
+        const { nom, prenom, date_naissance, sexe, classe_id, parent_id } = req.body;
+
+        const eleveData = {
+            nom,
+            prenom,
+            date_naissance,
+            sexe,
+            classe_id,
+            parent_id: parent_id || null
+        };
+
+        const { data, error } = await supabase
+            .from('eleves')
+            .insert(eleveData)
+            .select()
+            .single();
+
+        if (error) throw error;
+        res.status(201).json({ success: true, data });
+    } catch (error) {
+        res.status(400).json({ success: false, error: error.message });
+    }
+});
+
+// Modifier un élève
+router.put('/:id', async (req, res) => {
+    try {
+        const { data, error } = await supabase
+            .from('eleves')
+            .update(req.body)
+            .eq('id', req.params.id)
+            .select()
+            .single();
+
+        if (error) throw error;
+        res.json({ success: true, data });
+    } catch (error) {
+        res.status(400).json({ success: false, error: error.message });
+    }
+});
+
+// Désactiver un élève
+router.delete('/:id', async (req, res) => {
+    try {
+        const { data, error } = await supabase
+            .from('eleves')
+            .update({ statut: 'inactif' })
+            .eq('id', req.params.id)
+            .select()
+            .single();
+
+        if (error) throw error;
+        res.json({ success: true, message: 'Élève désactivé', data });
+    } catch (error) {
+        res.status(400).json({ success: false, error: error.message });
+    }
+});
+
+// Élèves par classe
+router.get('/classe/:classeId', async (req, res) => {
+    try {
+        const { data, error } = await supabase
+            .from('eleves')
+            .select('*, classes(nom, niveau)')
+            .eq('classe_id', req.params.classeId)
+            .eq('statut', 'actif')
+            .order('nom');
+
+        if (error) throw error;
+        res.json({ success: true, data });
+    } catch (error) {
+        res.status(500).json({ success: false, error: error.message });
+    }
+});
+
+// Rechercher un élève
+router.get('/search', async (req, res) => {
+    try {
+        const { q } = req.query;
+        const { data, error } = await supabase
+            .from('eleves')
+            .select('*, classes(nom, niveau)')
+            .or(`nom.ilike.%${q}%,prenom.ilike.%${q}%,matricule.ilike.%${q}%`);
+
+        if (error) throw error;
+        res.json({ success: true, data });
+    } catch (error) {
+        res.status(500).json({ success: false, error: error.message });
+    }
+});
+
+module.exports = router;
