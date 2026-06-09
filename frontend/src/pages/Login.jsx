@@ -1,130 +1,55 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
+import { BookOpen, Mail, Lock, LogIn } from 'lucide-react';
+import ThemeToggle from '../components/ThemeToggle';
+import { useTheme } from '../context/ThemeContext';
 
 function Login() {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [error, setError] = useState('');
     const navigate = useNavigate();
+    const { dark } = useTheme();
 
     const handleSubmit = async (e) => {
-        e.preventDefault();
-        setError('');
-
+        e.preventDefault(); setError('');
         try {
             const res = await api.post('/auth/login', { email, password });
-            console.log('REPONSE COMPLETE:', JSON.stringify(res.data));
-            
             const { session, profile } = res.data.data;
-            console.log('SESSION:', session);
-            console.log('PROFILE:', profile);
-
-            if (!profile) {
-                setError('Profil non trouvé');
-                return;
-            }
-
+            if (!profile) { setError('Profil non trouvé'); return; }
             localStorage.setItem('token', session.access_token);
             localStorage.setItem('profile', JSON.stringify(profile));
-
             if (profile.role === 'admin') navigate('/admin/dashboard');
             else if (profile.role === 'professeur') navigate('/professeur/dashboard');
             else if (profile.role === 'parent') navigate('/parent/dashboard');
-
-        } catch (err) {
-            console.log('ERREUR:', err);
-            setError(err.response?.data?.error || err.message || 'Erreur de connexion');
-        }
+        } catch (err) { setError('Email ou mot de passe incorrect'); }
     };
 
     return (
-        <div style={styles.container}>
-            <div style={styles.card}>
-                <h1 style={styles.title}>🏫 École Gestion</h1>
-                <h2 style={styles.subtitle}>Connexion</h2>
-
-                {error && <p style={styles.error}>{error}</p>}
-
+        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '100vh', backgroundColor: dark ? '#1a1a2e' : '#f5f6fa', transition: '0.3s' }}>
+            <div style={{ backgroundColor: dark ? '#1e1e30' : '#fff', padding: '50px 40px', borderRadius: 16, boxShadow: dark ? '0 10px 40px rgba(0,0,0,0.4)' : '0 10px 40px rgba(0,0,0,0.08)', width: 420, textAlign: 'center' }}>
+                <div style={{ position: 'absolute', top: 20, right: 20 }}><ThemeToggle /></div>
+                <div style={{ marginBottom: 15 }}><BookOpen size={40} color="#1a73e8" /></div>
+                <h1 style={{ fontSize: 26, color: dark ? '#e0e0e0' : '#1a1a2e', marginBottom: 5 }}>EduManage</h1>
+                <p style={{ color: dark ? '#aaa' : '#888', marginBottom: 25 }}>Connectez-vous à votre espace</p>
+                {error && <div style={{ backgroundColor: '#ffeaea', color: '#d63031', padding: 12, borderRadius: 8, marginBottom: 15, fontSize: 14 }}>{error}</div>}
                 <form onSubmit={handleSubmit}>
-                    <input
-                        type="email"
-                        placeholder="Email"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        style={styles.input}
-                        required
-                    />
-                    <input
-                        type="password"
-                        placeholder="Mot de passe"
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        style={styles.input}
-                        required
-                    />
-                    <button type="submit" style={styles.button}>
-                        Se connecter
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10, backgroundColor: dark ? '#2d3436' : '#f5f6fa', padding: '12px 15px', borderRadius: 10, marginBottom: 15 }}>
+                        <Mail size={18} color={dark ? '#aaa' : '#888'} />
+                        <input type="email" placeholder="Email" value={email} onChange={e => setEmail(e.target.value)} style={{ border: 'none', backgroundColor: 'transparent', outline: 'none', flex: 1, fontSize: 15, color: dark ? '#e0e0e0' : '#333' }} required />
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10, backgroundColor: dark ? '#2d3436' : '#f5f6fa', padding: '12px 15px', borderRadius: 10, marginBottom: 15 }}>
+                        <Lock size={18} color={dark ? '#aaa' : '#888'} />
+                        <input type="password" placeholder="Mot de passe" value={password} onChange={e => setPassword(e.target.value)} style={{ border: 'none', backgroundColor: 'transparent', outline: 'none', flex: 1, fontSize: 15, color: dark ? '#e0e0e0' : '#333' }} required />
+                    </div>
+                    <button type="submit" style={{ width: '100%', padding: 14, backgroundColor: '#1a1a2e', color: '#fff', border: 'none', borderRadius: 10, fontSize: 16, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontWeight: 'bold' }}>
+                        <LogIn size={18} /> Se connecter
                     </button>
                 </form>
             </div>
         </div>
     );
 }
-
-const styles = {
-    container: {
-        display: 'flex',
-        justifyContent: 'center',
-        alignItems: 'center',
-        minHeight: '100vh',
-        backgroundColor: '#f0f2f5'
-    },
-    card: {
-        backgroundColor: 'white',
-        padding: '40px',
-        borderRadius: '10px',
-        boxShadow: '0 2px 10px rgba(0,0,0,0.1)',
-        width: '400px'
-    },
-    title: {
-        textAlign: 'center',
-        color: '#1a73e8',
-        marginBottom: '5px'
-    },
-    subtitle: {
-        textAlign: 'center',
-        color: '#555',
-        marginBottom: '25px'
-    },
-    input: {
-        width: '100%',
-        padding: '12px',
-        marginBottom: '15px',
-        border: '1px solid #ddd',
-        borderRadius: '5px',
-        fontSize: '16px',
-        boxSizing: 'border-box'
-    },
-    button: {
-        width: '100%',
-        padding: '12px',
-        backgroundColor: '#1a73e8',
-        color: 'white',
-        border: 'none',
-        borderRadius: '5px',
-        fontSize: '16px',
-        cursor: 'pointer',
-        fontWeight: 'bold'
-    },
-    error: {
-        color: 'red',
-        textAlign: 'center',
-        marginBottom: '15px',
-        padding: '10px',
-        backgroundColor: '#ffe6e6',
-        borderRadius: '5px'
-    }
-};
 
 export default Login;

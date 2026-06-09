@@ -1,97 +1,61 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../services/api';
+import { ArrowLeft, Upload, Download, FileSpreadsheet, Check } from 'lucide-react';
+import ThemeToggle from '../../components/ThemeToggle';
+import { useTheme } from '../../context/ThemeContext';
 
 function ImportExcel() {
     const [file, setFile] = useState(null);
     const [preview, setPreview] = useState(null);
     const [valides, setValides] = useState([]);
-    const [erreurs, setErreurs] = useState([]);
     const [loading, setLoading] = useState(false);
     const [message, setMessage] = useState('');
     const navigate = useNavigate();
-
-    const handleFileChange = (e) => {
-        setFile(e.target.files[0]);
-        setPreview(null);
-        setMessage('');
-    };
+    const { dark } = useTheme();
 
     const handleUpload = async () => {
-        if (!file) { setMessage('Selectionnez un fichier'); return; }
-        setLoading(true);
-        const formData = new FormData();
-        formData.append('fichier', file);
-        try {
-            const res = await api.post('/import/upload', formData, { headers: { 'Content-Type': 'multipart/form-data' } });
-            setPreview(res.data.data);
-            setValides(res.data.data.lignesValides || []);
-            setErreurs(res.data.data.erreurs || []);
-            setMessage(`${res.data.data.total} lignes - ${res.data.data.valides} valides, ${res.data.data.erreurs} erreurs`);
-        } catch (err) {
-            setMessage('Erreur: ' + (err.response?.data?.error || 'Upload impossible'));
-        } finally { setLoading(false); }
+        if (!file) return; setLoading(true);
+        const fd = new FormData(); fd.append('fichier', file);
+        try { const r = await api.post('/import/upload', fd, { headers: { 'Content-Type': 'multipart/form-data' } }); setPreview(r.data.data); setValides(r.data.data.lignesValides || []); setMessage(`${r.data.data.total} lignes - ${r.data.data.valides} valides`); } catch (err) {} finally { setLoading(false); }
     };
 
     const handleValider = async () => {
-        if (valides.length === 0) return;
         setLoading(true);
-        try {
-            const res = await api.post('/import/valider', { eleves: valides });
-            setMessage(`${res.data.data.inseres} eleves importes !`);
-            setPreview(null); setValides([]); setErreurs([]); setFile(null);
-        } catch (err) {
-            setMessage('Erreur importation');
-        } finally { setLoading(false); }
-    };
-
-    const handleDownloadModele = async () => {
-        try {
-            const res = await api.get('/import/modele', { responseType: 'blob' });
-            const url = window.URL.createObjectURL(new Blob([res.data]));
-            const link = document.createElement('a');
-            link.href = url; link.download = 'modele_import.xlsx';
-            link.click(); link.remove();
-        } catch (err) { setMessage('Erreur telechargement'); }
+        try { const r = await api.post('/import/valider', { eleves: valides }); setMessage(`${r.data.data.inseres} élèves importés !`); setPreview(null); } catch (err) {} finally { setLoading(false); }
     };
 
     return (
-        <div style={styles.container}>
-            <div style={styles.header}>
-                <button onClick={() => navigate('/admin/dashboard')} style={styles.backBtn}>Retour</button>
-                <h1>Import Excel</h1>
-                <button onClick={handleDownloadModele} style={styles.modeleBtn}>Modele</button>
-            </div>
+        <div style={{ backgroundColor: dark ? '#1a1a2e' : '#f5f6fa', minHeight: '100vh', padding: 20, transition: '0.3s' }}>
+            <div style={{ maxWidth: 800, margin: '0 auto' }}>
+                <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 25 }}>
+                    <button onClick={() => navigate('/admin/dashboard')} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 16px', backgroundColor: dark ? '#2d3436' : '#fff', border: '1px solid ' + (dark ? '#555' : '#ddd'), borderRadius: 8, cursor: 'pointer', color: dark ? '#e0e0e0' : '#555' }}><ArrowLeft size={18} /> Retour</button>
+                    <h2 style={{ fontSize: 22, color: dark ? '#e0e0e0' : '#1a1a2e' }}>Import Excel</h2>
+                    <div style={{ display: 'flex', gap: 10 }}>
+                        <ThemeToggle />
+                        <button onClick={async () => { try { const r = await api.get('/import/modele', { responseType: 'blob' }); const u = URL.createObjectURL(new Blob([r.data])); const a = document.createElement('a'); a.href = u; a.download = 'modele.xlsx'; a.click(); } catch(err){} }} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '10px 20px', backgroundColor: '#0984e3', color: '#fff', border: 'none', borderRadius: 8, cursor: 'pointer', fontWeight: 'bold' }}><Download size={16} /> Modèle</button>
+                    </div>
+                </header>
 
-            <div style={styles.upload}>
-                <input type="file" accept=".xlsx,.csv" onChange={handleFileChange} style={{ marginBottom: 10 }} />
-                <button onClick={handleUpload} disabled={loading} style={styles.btn}>
-                    {loading ? 'Analyse...' : 'Analyser'}
-                </button>
-            </div>
-
-            {message && <p style={message.includes('importes') || message.includes('valides') ? styles.success : styles.error}>{message}</p>}
-
-            {preview && valides.length > 0 && (
-                <div>
-                    <p>{valides.length} eleves valides</p>
-                    <button onClick={handleValider} style={styles.validerBtn}>Importer {valides.length} eleves</button>
+                <div style={{ backgroundColor: dark ? '#1e1e30' : '#fff', padding: 40, borderRadius: 12, textAlign: 'center', marginBottom: 20 }}>
+                    <FileSpreadsheet size={48} color="#1a73e8" />
+                    <p style={{ color: dark ? '#aaa' : '#888', margin: '10px 0' }}>Fichier Excel (.xlsx, .csv)</p>
+                    <input type="file" accept=".xlsx,.csv" onChange={e => setFile(e.target.files[0])} style={{ margin: '10px 0', color: dark ? '#e0e0e0' : '#333' }} />
+                    {file && <p style={{ color: '#1a73e8' }}>{file.name}</p>}
+                    <button onClick={handleUpload} disabled={loading} style={{ display: 'flex', alignItems: 'center', gap: 6, margin: '15px auto 0', padding: '12px 30px', backgroundColor: '#1a1a2e', color: '#fff', border: 'none', borderRadius: 8, cursor: 'pointer', fontWeight: 'bold' }}><Upload size={16} /> {loading ? 'Analyse...' : 'Analyser'}</button>
                 </div>
-            )}
+
+                {message && <p style={{ padding: 12, borderRadius: 8, marginBottom: 15, fontWeight: 'bold', textAlign: 'center', backgroundColor: message.includes('importés') ? '#e8f5e9' : '#fff3cd', color: message.includes('importés') ? '#00b894' : '#856404' }}>{message}</p>}
+
+                {preview && valides.length > 0 && (
+                    <div style={{ backgroundColor: '#e8f5e9', padding: 25, borderRadius: 12, textAlign: 'center' }}>
+                        <p style={{ fontSize: 18 }}><Check size={20} color="#00b894" /> {valides.length} élèves valides</p>
+                        <button onClick={handleValider} style={{ padding: '14px 30px', backgroundColor: '#00b894', color: '#fff', border: 'none', borderRadius: 8, fontSize: 16, cursor: 'pointer', fontWeight: 'bold', marginTop: 15 }}>Importer {valides.length} élèves</button>
+                    </div>
+                )}
+            </div>
         </div>
     );
 }
-
-const styles = {
-    container: { padding: 20, maxWidth: 900, margin: '0 auto' },
-    header: { display: 'flex', gap: 15, alignItems: 'center', marginBottom: 20 },
-    backBtn: { padding: '10px 20px', backgroundColor: '#6c757d', color: 'white', border: 'none', borderRadius: 8, cursor: 'pointer' },
-    modeleBtn: { padding: '10px 20px', backgroundColor: '#17a2b8', color: 'white', border: 'none', borderRadius: 8, cursor: 'pointer' },
-    upload: { backgroundColor: 'white', padding: 20, borderRadius: 10, marginBottom: 20 },
-    btn: { padding: '10px 20px', backgroundColor: '#1a73e8', color: 'white', border: 'none', borderRadius: 5, cursor: 'pointer' },
-    validerBtn: { padding: '15px', backgroundColor: '#28a745', color: 'white', border: 'none', borderRadius: 8, cursor: 'pointer', fontWeight: 'bold', width: '100%' },
-    success: { padding: 10, backgroundColor: '#d4edda', color: '#155724', borderRadius: 5, marginBottom: 10 },
-    error: { padding: 10, backgroundColor: '#f8d7da', color: '#721c24', borderRadius: 5, marginBottom: 10 }
-};
 
 export default ImportExcel;

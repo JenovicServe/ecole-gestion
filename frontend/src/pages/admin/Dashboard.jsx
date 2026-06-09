@@ -1,81 +1,78 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../services/api';
+import { GraduationCap, School, Users, Calculator, BookOpen, Upload, Building2, Settings, LogOut } from 'lucide-react';
+import ThemeToggle from '../../components/ThemeToggle';
+import { useTheme } from '../../context/ThemeContext';
 
 function Dashboard() {
     const [stats, setStats] = useState(null);
     const navigate = useNavigate();
+    const { dark } = useTheme();
 
-    useEffect(() => {
-        fetchStats();
-    }, []);
+    useEffect(() => { fetchStats(); }, []);
+    const fetchStats = async () => { try { const r = await api.get('/stats'); setStats(r.data.data); } catch (err) {} };
 
-    const fetchStats = async () => {
-        try {
-            const res = await api.get('/stats');
-            setStats(res.data.data);
-        } catch (err) {
-            console.error('Erreur stats:', err);
-        }
-    };
+    if (!stats) return <div style={{ textAlign: 'center', padding: 60, color: dark ? '#aaa' : '#888' }}>Chargement...</div>;
 
-    const handleLogout = () => {
-        localStorage.clear();
-        navigate('/');
-    };
+    const cards = [
+        { icon: <GraduationCap size={28} />, label: 'Élèves', value: stats.nbEleves, color: '#4CAF50' },
+        { icon: <School size={28} />, label: 'Classes', value: stats.nbClasses, color: '#2196F3' },
+        { icon: <Users size={28} />, label: 'Professeurs', value: stats.nbProfs, color: '#FF9800' },
+        { icon: <Calculator size={28} />, label: 'Moyenne', value: `${stats.moyenneGenerale}/20`, color: '#9C27B0' },
+    ];
 
-    if (!stats) return <div style={{ textAlign: 'center', padding: 50, fontSize: '18px' }}>Chargement...</div>;
+    const menus = [
+        { icon: <GraduationCap size={28} />, label: 'Gérer les élèves', path: '/admin/eleves' },
+        { icon: <Upload size={28} />, label: 'Importer Excel', path: '/admin/import' },
+        { icon: <Building2 size={28} />, label: 'Voir les classes', path: '/admin/classes' },
+        { icon: <Settings size={28} />, label: 'Gestion avancée', path: '/admin/gestion' },
+    ];
 
     return (
-        <div style={styles.container}>
-            <div style={styles.header}>
-                <h1>Tableau de Bord - Admin</h1>
-                <button onClick={handleLogout} style={styles.logoutBtn}>Deconnexion</button>
-            </div>
+        <div style={{ backgroundColor: dark ? '#1a1a2e' : '#f5f6fa', minHeight: '100vh', transition: '0.3s' }}>
+            <header style={{ backgroundColor: dark ? '#1e1e30' : '#fff', padding: '15px 30px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', boxShadow: dark ? '0 2px 15px rgba(0,0,0,0.3)' : '0 2px 8px rgba(0,0,0,0.06)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                    <BookOpen size={26} color="#1a73e8" />
+                    <h1 style={{ fontSize: 22, color: '#1a73e8', margin: 0 }}>EduManage</h1>
+                    <span style={{ backgroundColor: '#1a73e8', color: '#fff', padding: '4px 12px', borderRadius: 20, fontSize: 12, fontWeight: 'bold' }}>Admin</span>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 15 }}>
+                    <ThemeToggle />
+                    <button onClick={() => { localStorage.clear(); navigate('/'); }} style={{ padding: '8px 20px', backgroundColor: '#fff', color: '#dc3545', border: '2px solid #dc3545', borderRadius: 8, cursor: 'pointer', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: 6 }}>
+                        <LogOut size={16} /> Déconnexion
+                    </button>
+                </div>
+            </header>
 
-            <div style={styles.grid}>
-                <div style={styles.card}>
-                    <h3>Eleves</h3>
-                    <p style={styles.number}>{stats.nbEleves}</p>
-                </div>
-                <div style={styles.card}>
-                    <h3>Classes</h3>
-                    <p style={styles.number}>{stats.nbClasses}</p>
-                </div>
-                <div style={styles.card}>
-                    <h3>Profs</h3>
-                    <p style={styles.number}>{stats.nbProfs}</p>
-                </div>
-                <div style={styles.card}>
-                    <h3>Moyenne</h3>
-                    <p style={styles.number}>{stats.moyenneGenerale}/20</p>
-                </div>
-            </div>
+            <main style={{ maxWidth: 1100, margin: '0 auto', padding: '30px 20px' }}>
+                <h2 style={{ fontSize: 26, color: dark ? '#e0e0e0' : '#333' }}>Tableau de bord</h2>
+                <p style={{ color: dark ? '#aaa' : '#888', marginBottom: 30 }}>Bienvenue sur votre espace d'administration</p>
 
-            <div style={styles.menu}>
-                <button onClick={() => navigate('/admin/eleves')} style={styles.menuBtn}>Gerer les eleves</button>
-                <button onClick={() => navigate('/admin/import')} style={styles.menuBtn}>Importer Excel</button>
-                <button onClick={() => navigate('/admin/classes')} style={styles.menuBtn}>Voir les classes</button>
-                <button onClick={() => navigate('/admin/gestion')} style={styles.menuBtn}>Gestion avancee</button>
-            </div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 20, marginBottom: 40 }}>
+                    {cards.map((card, i) => (
+                        <div key={i} style={{ backgroundColor: dark ? '#1e1e30' : '#fff', padding: '20px 25px', borderRadius: 12, display: 'flex', alignItems: 'center', gap: 18, boxShadow: dark ? '0 2px 15px rgba(0,0,0,0.3)' : '0 2px 12px rgba(0,0,0,0.05)' }}>
+                            <div style={{ width: 55, height: 55, borderRadius: 12, display: 'flex', justifyContent: 'center', alignItems: 'center', backgroundColor: card.color + '20', color: card.color }}>{card.icon}</div>
+                            <div>
+                                <p style={{ color: dark ? '#aaa' : '#888', fontSize: 13, textTransform: 'uppercase', letterSpacing: 1 }}>{card.label}</p>
+                                <p style={{ fontSize: 28, fontWeight: 'bold', color: dark ? '#e0e0e0' : '#333' }}>{card.value}</p>
+                            </div>
+                        </div>
+                    ))}
+                </div>
 
-            <div style={styles.footer}>
-                <p>2026 - Ecole Gestion | Par Jenovic Kanyinda</p>
-            </div>
+                <h3 style={{ fontSize: 18, color: dark ? '#e0e0e0' : '#333', marginBottom: 15 }}>Accès rapides</h3>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 20 }}>
+                    {menus.map((menu, i) => (
+                        <div key={i} onClick={() => navigate(menu.path)} style={{ backgroundColor: dark ? '#1e1e30' : '#fff', padding: '30px 20px', borderRadius: 12, textAlign: 'center', cursor: 'pointer', boxShadow: dark ? '0 2px 15px rgba(0,0,0,0.3)' : '0 2px 12px rgba(0,0,0,0.05)', transition: '0.2s' }}>
+                            <div style={{ color: '#1a73e8' }}>{menu.icon}</div>
+                            <p style={{ marginTop: 10, fontWeight: 'bold', color: dark ? '#e0e0e0' : '#333' }}>{menu.label}</p>
+                        </div>
+                    ))}
+                </div>
+            </main>
         </div>
     );
 }
-
-const styles = {
-    container: { padding: '30px', maxWidth: '1100px', margin: '0 auto', fontFamily: 'Arial, sans-serif' },
-    header: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '30px', borderBottom: '2px solid #1a73e8', paddingBottom: '15px' },
-    logoutBtn: { padding: '10px 20px', backgroundColor: '#dc3545', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: '16px', fontWeight: 'bold' },
-    grid: { display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '20px', marginBottom: '30px' },
-    card: { backgroundColor: 'white', padding: '25px', borderRadius: '12px', boxShadow: '0 4px 15px rgba(0,0,0,0.1)', textAlign: 'center', borderTop: '4px solid #1a73e8' },
-    number: { fontSize: '42px', fontWeight: 'bold', color: '#1a73e8', margin: '10px 0' },
-    menu: { display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '20px', marginBottom: '30px' },
-    menuBtn: { padding: '25px', backgroundColor: '#1a73e8', color: 'white', border: 'none', borderRadius: '12px', fontSize: '16px', cursor: 'pointer', fontWeight: 'bold', boxShadow: '0 4px 10px rgba(26,115,232,0.3)' },
-    footer: { textAlign: 'center', color: '#888', marginTop: '40px', padding: '20px', borderTop: '1px solid #eee' }
-};
 
 export default Dashboard;
