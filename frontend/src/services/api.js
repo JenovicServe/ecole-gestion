@@ -1,11 +1,8 @@
 import axios from 'axios';
 
 const api = axios.create({
-    baseURL: 'http://localhost:3000/api',
-    headers: {
-        'Content-Type': 'application/json'
-    }
+    baseURL: 'https://ecole-api-r582.onrender.com/api',
+    headers: { 'Content-Type': 'application/json' }
 });
 
-// Pas d'intercepteur pour le moment
 export default api;
