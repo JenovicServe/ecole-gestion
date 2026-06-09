@@ -43,13 +43,25 @@ router.post('/login', async (req, res) => {
         const { data, error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
 
-        const { data: profile } = await supabase
+        console.log('USER ID:', data.user.id);
+
+        // Chercher le profil
+        const { data: profile, error: profileError } = await supabase
             .from('profiles')
             .select('*')
             .eq('user_id', data.user.id)
-            .single();
+            .maybeSingle();
 
-        res.json({ success: true, data: { session: data.session, profile } });
+        console.log('PROFILE QUERY RESULT:', profile);
+        console.log('PROFILE QUERY ERROR:', profileError);
+
+        res.json({ 
+            success: true, 
+            data: { 
+                session: data.session, 
+                profile: profile || null 
+            } 
+        });
 
     } catch (error) {
         res.status(401).json({ success: false, error: error.message });
@@ -67,7 +79,7 @@ router.get('/me', async (req, res) => {
             .from('profiles')
             .select('*')
             .eq('user_id', user.id)
-            .single();
+            .maybeSingle();
 
         res.json({ success: true, data: profile });
     } catch (error) {
