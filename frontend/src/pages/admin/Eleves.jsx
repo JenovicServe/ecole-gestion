@@ -18,13 +18,42 @@ function Eleves() {
 
     useEffect(() => { fetchEleves(); fetchClasses(); }, []);
 
-    const fetchEleves = async () => { try { const r = await api.get('/eleves'); setEleves(r.data.data); } catch (err) {} finally { setLoading(false); } };
-    const fetchClasses = async () => { try { const r = await api.get('/classes'); setClasses(r.data.data); } catch (err) {} };
+    const fetchEleves = async () => { 
+        try { const r = await api.get('/eleves'); setEleves(r.data.data); } catch (err) {} finally { setLoading(false); } 
+    };
+    
+    const fetchClasses = async () => { 
+        try { const r = await api.get('/classes'); setClasses(r.data.data); } catch (err) {} 
+    };
 
-    const handleAdd = async (e) => { e.preventDefault(); try { await api.post('/eleves', newEleve); setNewEleve({ nom: '', prenom: '', date_naissance: '', sexe: 'M', classe_id: '' }); setShowForm(false); fetchEleves(); } catch (err) { alert('Erreur'); } };
-    const handleDelete = async (id) => { if (confirm('Désactiver ?')) { try { await api.delete(`/eleves/${id}`); fetchEleves(); } catch (err) {} } };
-    const handleHardDelete = async (id) => { if (confirm('Supprimer définitivement ?')) { try { await api.delete(`/eleves/${id}/hard`); fetchEleves(); } catch (err) {} } };
-    const handleReactiver = async (id) => { try { await api.put(`/eleves/${id}/reactiver`); fetchEleves(); } catch (err) {} };
+    const handleAdd = async (e) => { 
+        e.preventDefault(); 
+        try { 
+            await api.post('/eleves', newEleve); 
+            setNewEleve({ nom: '', prenom: '', date_naissance: '', sexe: 'M', classe_id: '' }); 
+            setShowForm(false); 
+            fetchEleves(); 
+        } catch (err) { 
+            console.log('ERREUR AJOUT:', err);
+            alert('Erreur: ' + (err.response?.data?.error || err.message)); 
+        } 
+    };
+    
+    const handleDelete = async (id) => { 
+        if (confirm('Désactiver ?')) { 
+            try { await api.delete(`/eleves/${id}`); fetchEleves(); } catch (err) {} 
+        } 
+    };
+    
+    const handleHardDelete = async (id) => { 
+        if (confirm('Supprimer définitivement ?')) { 
+            try { await api.delete(`/eleves/${id}/hard`); fetchEleves(); } catch (err) {} 
+        } 
+    };
+    
+    const handleReactiver = async (id) => { 
+        try { await api.put(`/eleves/${id}/reactiver`); fetchEleves(); } catch (err) {} 
+    };
 
     const elevesFiltres = eleves.filter(e => {
         const m = (e.nom + ' ' + e.prenom + ' ' + e.matricule).toLowerCase().includes(search.toLowerCase());
