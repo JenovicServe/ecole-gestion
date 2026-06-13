@@ -1,17 +1,48 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../services/api';
-import { GraduationCap, School, Users, Calculator, BookOpen, Upload, Building2, Settings, LogOut } from 'lucide-react';
+import { GraduationCap, School, Users, Calculator, BookOpen, Upload, Building2, Settings, LogOut, Award, TrendingUp } from 'lucide-react';
 import ThemeToggle from '../../components/ThemeToggle';
 import { useTheme } from '../../context/ThemeContext';
 
 function Dashboard() {
     const [stats, setStats] = useState(null);
+    const [topEleves, setTopEleves] = useState([]);
     const navigate = useNavigate();
     const { dark } = useTheme();
 
-    useEffect(() => { fetchStats(); }, []);
-    const fetchStats = async () => { try { const r = await api.get('/stats'); setStats(r.data.data); } catch (err) {} };
+    useEffect(() => { 
+        fetchStats(); 
+        fetchTopEleves();
+    }, []);
+
+    const fetchStats = async () => { 
+        try { const r = await api.get('/stats'); setStats(r.data.data); } catch (err) {} 
+    };
+
+    const fetchTopEleves = async () => {
+        try {
+            const res = await api.get('/eleves');
+            const eleves = res.data.data || [];
+            const avecMoyenne = [];
+            for (const e of eleves.filter(el => el.statut === 'actif')) {
+                try {
+                    const r = await api.get(`/notes/bulletin/${e.id}/1`);
+                    if (r.data?.data?.moyenne) {
+                        avecMoyenne.push({
+                            id: e.id,
+                            nom: e.nom,
+                            prenom: e.prenom,
+                            classe: e.classes?.nom || '-',
+                            moyenne: r.data.data.moyenne
+                        });
+                    }
+                } catch (err) {}
+            }
+            avecMoyenne.sort((a, b) => b.moyenne - a.moyenne);
+            setTopEleves(avecMoyenne.slice(0, 5));
+        } catch (err) {}
+    };
 
     if (!stats) return <div style={{ textAlign: 'center', padding: 60, color: dark ? '#aaa' : '#888' }}>Chargement...</div>;
 
@@ -60,6 +91,34 @@ function Dashboard() {
                         </div>
                     ))}
                 </div>
+
+                {topEleves.length > 0 && (
+                    <div style={{ backgroundColor: dark ? '#1e1e30' : '#fff', padding: 25, borderRadius: 14, marginBottom: 30, boxShadow: dark ? '0 2px 15px rgba(0,0,0,0.3)' : '0 2px 12px rgba(0,0,0,0.05)' }}>
+                        <h3 style={{ display: 'flex', alignItems: 'center', gap: 8, color: dark ? '#e0e0e0' : '#333', marginBottom: 20, fontSize: 18 }}>
+                            <Award size={22} color="#FF9800" />
+                            Top 5 des élèves - Trimestre 1
+                        </h3>
+                        <div style={{ display: 'grid', gap: 10 }}>
+                            {topEleves.map((e, i) => (
+                                <div key={i} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px', backgroundColor: dark ? '#2d3436' : '#f8f9fa', borderRadius: 10 }}>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                                        <span style={{ width: 30, height: 30, borderRadius: '50%', backgroundColor: i === 0 ? '#FFD700' : i === 1 ? '#C0C0C0' : i === 2 ? '#CD7F32' : '#ddd', display: 'flex', justifyContent: 'center', alignItems: 'center', fontWeight: 'bold', fontSize: 14, color: i < 3 ? '#000' : '#888' }}>
+                                            {i + 1}
+                                        </span>
+                                        <div>
+                                            <p style={{ fontWeight: 'bold', color: dark ? '#e0e0e0' : '#333', margin: 0 }}>{e.nom} {e.prenom}</p>
+                                            <p style={{ fontSize: 12, color: dark ? '#aaa' : '#888', margin: 0 }}>{e.classe}</p>
+                                        </div>
+                                    </div>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                                        <TrendingUp size={16} color="#00b894" />
+                                        <span style={{ fontWeight: 'bold', fontSize: 18, color: '#1a73e8' }}>{e.moyenne}/20</span>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                )}
 
                 <h3 style={{ fontSize: 18, color: dark ? '#e0e0e0' : '#333', marginBottom: 15 }}>Accès rapides</h3>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 20 }}>
